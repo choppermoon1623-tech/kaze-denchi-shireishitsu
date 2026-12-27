@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="ja" data-taste="terminal">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>風と電池の司令室｜洋上風力を約束どおりに送ろう</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   hm-app-ui デザイントークン（アプリ共通）
+   使い方：アプリの <style> の先頭にこのブロックをそのまま貼る。
+   変えてよいのは「アプリごとに変える」と書いた行だけ。
+   ========================================================= */
+
+/* ---------- 紙テーマ（既定：教材・校務・ツール） ---------- */
+:root{
+  /* 面 */
+  --bg:#f6f4ef;        /* ページの地。白にしない（目が疲れにくい生成り） */
+  --soft:#faf8f4;      /* セクションの地・入力欄の地 */
+  --card:#ffffff;      /* カードの面 */
+  --line:#e3dfd6;      /* 罫線 */
+  --line2:#cfc8bb;     /* 入力欄・ボタンの枠（罫線より一段濃い） */
+
+  /* 文字 */
+  --ink:#1f2430;       /* 本文 */
+  --sub:#565e6c;       /* 補助（地の上で 5:1 以上） */
+  --dim:#857d70;       /* 注記・無効（大きい文字か飾りだけに使う） */
+
+  /* アクセント（アプリごとに変える：下の色見本から1つ） */
+  --accent:#2b52b0;    /* 主ボタン・選択中・リンク */
+  --accent-ink:#ffffff;/* アクセントの上の文字 */
+  --accent-bg:#eaf0fb; /* アクセントの薄い地 */
+  --accent-dk:#1e3d87; /* ホバー・押下 */
+  --accent-text:var(--accent); /* アクセントを文字・線に使うとき（地の上で 4.5:1 以上の色） */
+
+  /* 状態（意味が決まっている色。アクセントに流用しない） */
+  --ok:#1c7a56;  --ok-bg:#e9f4ee;
+  --warn:#8a5a00;--warn-bg:#fdf3dc;
+  --ng:#b3361f;  --ng-bg:#fbebe6;
+
+  /* 形 */
+  --r:14px;            /* カード */
+  --r-sm:9px;          /* ボタン・入力欄 */
+  --r-pill:999px;      /* バッジ・チップ */
+  --r-check:4px;       /* チェックボックス */
+  --shadow:0 1px 2px rgba(30,34,44,.05),0 6px 20px rgba(30,34,44,.06);
+  --shadow-up:0 2px 4px rgba(30,34,44,.06),0 12px 32px rgba(30,34,44,.10);
+
+  /* 間隔（この6段だけ使う） */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:40px;
+
+  /* 文字サイズ（デジタル庁デザインシステム準拠：本文・UIは16px以上、14px未満は使わない） */
+  --fs-xs:14px; --fs-sm:15px; --fs:16px; --fs-lg:18px; --fs-h2:22px; --fs-h1:30px;
+  --fs-display:44px;   /* 表紙・結果発表など1画面1か所だけ。本文との差をはっきり付ける */
+  /* 行間：本文1.75（160〜175%）、見出し1.4、表・ボタンの1行は1.2 */
+  --lh:1.75; --lh-head:1.4; --lh-tight:1.2;
+  --ls:.02em;          /* 和文の字間。26px以下は2%、それより大きい見出しは0〜1% */
+
+  /* 押せる大きさ（Chromebook・iPad の指） */
+  --tap:44px;
+
+  /* 書体：本文は UD、見出しは丸みのある角ゴ */
+  --f-body:"BIZ UDPGothic","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  --f-head:"Zen Kaku Gothic New","BIZ UDPGothic","Hiragino Kaku Gothic ProN","Yu Gothic UI",sans-serif;
+  --f-mono:ui-monospace,"BIZ UDGothic",Consolas,monospace;
+
+  --maxw:960px;        /* 読む画面。操作盤は 1240px まで広げてよい */
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+
+
+[data-taste="terminal"]{
+  --bg:#121b2d; --soft:#24334f; --card:#1c2840; --line:#465774; --line2:#64738d;
+  --ink:#ecf2ff; --sub:#b1c2d9; --dim:#91a1b7;
+  --accent:#73f5c7; --accent-ink:#082820; --accent-bg:#2a4956; --accent-dk:#96f8d5; --accent-text:#73f5c7;
+  --ok:#3fb950; --ok-bg:#12301b; --warn:#ffc53d; --warn-bg:#3a2e0c; --ng:#ff6b6b; --ng-bg:#3a1414;
+  --r:8px; --r-sm:5px; --r-check:3px;
+  --shadow:0 8px 22px rgba(8,15,34,.63); --shadow-up:0 12px 32px rgba(8,15,34,.7);
+  --f-mono:ui-monospace,"BIZ UDGothic",Consolas,monospace;
+}
+[data-taste="terminal"] .card h2{border-left:3px solid var(--accent);padding-left:8px;letter-spacing:.06em}
+[data-taste="terminal"] .num,[data-taste="terminal"] .chip{font-family:var(--f-mono)}
+
+
+/* ===== 土台 ===== */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--f-body);font-size:var(--fs);line-height:var(--lh);letter-spacing:var(--ls);color:var(--ink);background:var(--bg);-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--f-head);font-weight:700;letter-spacing:.01em;line-height:var(--lh-head);margin:0}
+button,input{font:inherit;color:inherit}
+a{color:var(--accent-text)}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--accent-text);outline-offset:2px;border-radius:4px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:1180px;margin:0 auto;padding:var(--s4)}
+
+/* ボタン */
+.btn{min-height:var(--tap);line-height:var(--lh-tight);display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);padding:0 18px;border-radius:var(--r-sm);border:1px solid var(--line2);background:var(--card);font-weight:700;cursor:pointer;color:var(--ink);text-decoration:none;transition:background .12s var(--ease),border-color .12s var(--ease),transform .08s var(--ease)}
+.btn:hover{border-color:var(--accent-text);background:var(--accent-bg)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{background:var(--accent-dk);border-color:var(--accent-dk)}
+.btn.big{min-height:56px;font-size:var(--fs-lg);padding:0 28px}
+.btn[aria-pressed="true"]{border:2px solid var(--accent-text);background:var(--accent-bg);color:var(--accent-text)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3)}
+
+/* ===== 表紙 ===== */
+#cover{min-height:100vh;background:
+  radial-gradient(ellipse at 50% 120%,rgba(115,245,199,.10),transparent 60%),
+  repeating-linear-gradient(0deg,transparent 0 22px,rgba(115,245,199,.045) 22px 23px),
+  var(--bg)}
+.cover-in{max-width:980px;margin:0 auto;padding:var(--s6) var(--s4)}
+.kicker{font-family:var(--f-mono);color:var(--accent-text);font-size:var(--fs-sm);letter-spacing:.12em}
+.cover-in h1{font-size:var(--fs-display);font-weight:900;letter-spacing:.02em;margin:var(--s2) 0 var(--s3);line-height:1.2}
+.lead{font-size:var(--fs-lg);color:var(--sub);margin:0 0 var(--s5);max-width:40em}
+.lead b{color:var(--ink)}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s3);margin-bottom:var(--s5)}
+.fact{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:var(--s3) var(--s4)}
+.fact .v{font-family:var(--f-mono);font-size:var(--fs-h2);font-weight:700;color:var(--ink)}
+.fact .v small{font-size:var(--fs-sm);color:var(--sub);margin-left:2px}
+.fact .k{font-size:var(--fs-sm);color:var(--sub)}
+.anim{animation:rise .5s var(--ease) both}
+.anim.d1{animation-delay:.08s}.anim.d2{animation-delay:.16s}.anim.d3{animation-delay:.24s}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.days{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s3);margin:var(--s3) 0 var(--s5)}
+.day{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:var(--s4);display:flex;flex-direction:column;gap:var(--s1);min-height:var(--tap)}
+.day:hover{border-color:var(--line2)}
+.day:focus-visible{outline:3px solid var(--accent-text);outline-offset:2px}
+.day[aria-checked="true"]{border-color:var(--accent-text);background:var(--accent-bg)}
+.day .t{font-family:var(--f-head);font-weight:700;font-size:var(--fs-lg);display:flex;justify-content:space-between;gap:var(--s2)}
+.day .lv{font-family:var(--f-mono);font-size:var(--fs-xs);color:var(--accent-text);white-space:nowrap}
+.day .d{font-size:var(--fs-sm);color:var(--sub)}
+.day .p{font-size:var(--fs-sm)}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s3);margin:0 0 var(--s5);padding:0;list-style:none;counter-reset:h}
+.how li{counter-increment:h;background:var(--soft);border-radius:var(--r);padding:var(--s3) var(--s4);font-size:var(--fs-sm);color:var(--sub)}
+.how li::before{content:counter(h);display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:700;margin-right:var(--s2)}
+.how b{color:var(--ink)}
+h2.sec{font-size:var(--fs-h2);margin-top:var(--s5)}
+details.teacher{margin-top:var(--s6);border-top:1px solid var(--line);padding-top:var(--s3);font-size:var(--fs-sm);color:var(--sub)}
+details.teacher summary{cursor:pointer;min-height:var(--tap);display:flex;align-items:center;font-weight:700;color:var(--accent-text)}
+details.teacher ul{padding-left:1.3em;margin:var(--s2) 0}
+details.teacher li{margin-bottom:var(--s1)}
+details.teacher h3{font-size:var(--fs);color:var(--ink);margin-top:var(--s3)}
+
+/* ===== 運転画面 ===== */
+.top{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+.top.running{box-shadow:inset 0 -3px 0 var(--accent)}
+.top-in{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4);padding:var(--s2) var(--s4)}
+.clock{font-family:var(--f-mono);font-size:var(--fs-h1);font-weight:700;letter-spacing:.04em}
+.scen{font-weight:700}
+.scen small{display:block;font-weight:400;color:var(--sub);font-size:var(--fs-xs)}
+.spacer{flex:1}
+.seg{display:inline-flex;gap:4px;padding:3px;background:var(--soft);border:1px solid var(--line2);border-radius:calc(var(--r-sm) + 3px)}
+.seg button{min-height:40px;min-width:var(--tap);padding:0 12px;border:0;border-radius:var(--r-sm);background:transparent;cursor:pointer;font-weight:700;color:var(--sub)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.grid2{display:grid;grid-template-columns:1.15fr 1fr;gap:var(--s4);margin-top:var(--s4)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:var(--s3) var(--s4)}
+.panel h2{font-size:var(--fs);letter-spacing:.06em;border-left:3px solid var(--accent);padding-left:8px;margin-bottom:var(--s2);display:flex;justify-content:space-between;gap:var(--s2)}
+.panel h2 span{font-family:var(--f-body);font-weight:400;color:var(--sub);font-size:var(--fs-xs);letter-spacing:0}
+#farm{width:100%;height:auto;display:block;border-radius:var(--r-sm)}
+.windline{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s2);margin-top:var(--s2);font-size:var(--fs-sm);color:var(--sub)}
+.windline b{font-family:var(--f-mono);font-size:var(--fs-h2);color:var(--ink)}
+.meters{display:grid;grid-template-columns:1fr;gap:var(--s2)}
+.meter{display:grid;grid-template-columns:1fr auto;align-items:baseline;padding:var(--s2) 0;border-bottom:1px solid var(--line)}
+.meter:last-child{border-bottom:0}
+.meter .k{color:var(--sub);font-size:var(--fs-sm)}
+.meter .k small{display:block;font-size:var(--fs-xs);color:var(--dim)}
+.meter .v{font-family:var(--f-mono);font-weight:700;font-size:var(--fs-h2);text-align:right}
+.meter .v small{font-size:var(--fs-sm);color:var(--sub);margin-left:4px}
+.meter.main .v{font-size:var(--fs-h1);color:var(--accent-text)}
+.status{display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s3);border-radius:var(--r-sm);font-weight:700;margin-top:var(--s2)}
+.status.ok{background:var(--ok-bg);color:var(--ok)}
+.status.low{background:var(--ng-bg);color:var(--ng)}
+.status.high{background:var(--warn-bg);color:var(--warn)}
+.log{font-size:var(--fs-sm);color:var(--sub);min-height:2.2em;margin-top:var(--s2)}
+.log b{color:var(--warn)}
+.chartbox{margin-top:var(--s4)}
+canvas{width:100%;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s4);font-size:var(--fs-xs);color:var(--sub);margin-top:var(--s2)}
+.legend i{display:inline-block;width:22px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.legend i.band{height:10px;border:0;background:rgba(115,245,199,.22)}
+.legend i.dash{border-top-style:dashed}
+.ctrl{display:grid;grid-template-columns:auto 1fr;gap:var(--s5);align-items:center;margin-top:var(--s4)}
+.tank{width:96px;height:150px;border:2px solid var(--line2);border-radius:12px;position:relative;overflow:hidden;background:var(--soft)}
+.tank::before{content:"";position:absolute;top:-8px;left:34px;width:24px;height:8px;background:var(--line2);border-radius:3px 3px 0 0}
+.tank .fill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(var(--accent),#3fbf93);transition:height .3s var(--ease)}
+.tank .pct{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--f-mono);font-weight:700;font-size:var(--fs-lg);color:var(--ink);text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.tankcap{font-size:var(--fs-xs);color:var(--sub);text-align:center;margin-top:var(--s1)}
+.tankcap b{font-family:var(--f-mono);color:var(--ink);font-size:var(--fs-sm)}
+.slide-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s3);flex-wrap:wrap}
+.slide-head .now{font-family:var(--f-mono);font-size:var(--fs-h2);font-weight:700}
+.slide-head .now.charge{color:var(--accent-text)}
+.slide-head .now.discharge{color:var(--warn)}
+input[type=range]{width:100%;height:var(--tap);margin:var(--s2) 0 0;accent-color:var(--accent);cursor:pointer}
+.ends{display:flex;justify-content:space-between;font-size:var(--fs-sm);color:var(--sub)}
+.nudge{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2);margin-top:var(--s3)}
+.btn.curt{width:100%;margin-top:var(--s2)}
+.btn.curt[aria-pressed="true"]{border-color:var(--warn);background:var(--warn-bg);color:var(--warn)}
+.keys{font-size:var(--fs-xs);color:var(--sub);margin-top:var(--s2)}
+.keys kbd{font-family:var(--f-mono);border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:0 6px;color:var(--ink)}
+
+#board{display:grid;grid-template-columns:1.55fr 1fr;grid-template-areas:"farm meters" "chart ctrl";gap:var(--s4);align-items:start}
+#board .grid2{display:contents}
+#board .grid2>section:first-child{grid-area:farm}
+#board .grid2>section:last-child{grid-area:meters}
+#board .chartbox{grid-area:chart;margin:0}
+#board .ctrl{grid-area:ctrl;margin:0;gap:var(--s3);grid-template-columns:1fr}
+#board .tankwrap>div{display:flex;align-items:center;gap:var(--s4)}
+#board .tank{width:64px;height:84px}
+#board .tankcap{text-align:left;margin:0}
+.nudge .btn{padding:0 8px;white-space:nowrap}
+#farm{height:210px}
+.panel h2{flex-wrap:wrap}
+@media (max-width:860px){#board{grid-template-columns:1fr;grid-template-areas:"farm" "meters" "ctrl" "chart"}}
+
+/* ===== 結果 ===== */
+.result-hero{display:grid;grid-template-columns:auto 1fr;gap:var(--s5);align-items:center;margin:var(--s5) 0 var(--s4)}
+.score{font-family:var(--f-mono);font-size:var(--fs-display);font-weight:700;color:var(--accent-text);line-height:1}
+.score small{font-size:var(--fs-h2)}
+.rank{font-family:var(--f-head);font-size:var(--fs-h1);font-weight:900}
+.stars{font-size:var(--fs-h2);color:var(--warn);letter-spacing:.1em}
+.stars .off{color:var(--line2)}
+table.cmp{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+table.cmp th,table.cmp td{padding:var(--s2) var(--s3);border-bottom:1px solid var(--line);text-align:right;line-height:var(--lh-tight)}
+table.cmp th:first-child,table.cmp td:first-child{text-align:left;color:var(--sub);font-weight:400}
+table.cmp thead th{color:var(--sub);font-weight:700}
+table.cmp td{font-family:var(--f-mono);font-size:var(--fs)}
+ol.q{padding-left:1.4em;margin:var(--s2) 0 0}
+ol.q li{margin-bottom:var(--s2)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:var(--r-pill);font-weight:700;opacity:0;transition:opacity .2s var(--ease);pointer-events:none;z-index:30}
+.toast.show{opacity:1}
+
+@media (max-width:860px){
+  .grid2{grid-template-columns:1fr}
+  .facts,.days,.how{grid-template-columns:1fr}
+  .cover-in h1{font-size:34px}
+  .result-hero{grid-template-columns:1fr;gap:var(--s2)}
+}
+@media (max-width:520px){
+  .clock{font-size:var(--fs-h2)}
+  .meter.main .v{font-size:var(--fs-h2)}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== 表紙 ===== -->
+<section id="cover">
+  <div class="cover-in">
+    <div class="kicker anim">技術・家庭 技術分野　C エネルギー変換の技術</div>
+    <h1 class="anim d1">風と電池の司令室</h1>
+    <p class="lead anim d2">あなたは<b>石狩湾新港の洋上風力発電所</b>の運転員。風は気まぐれ。<b>蓄電池</b>に電気をためたり出したりして、1日じゅう<b>約束した量の電気</b>を送り続けよう。</p>
+    <div class="facts anim d3">
+      <div class="fact"><div class="v">8,000<small>kW</small> × 14<small>基</small></div><div class="k">風車の数と1基の出力（合計112,000kW）</div></div>
+      <div class="fact"><div class="v">99,990<small>kW</small></div><div class="k">送り出せる上限（接続容量）</div></div>
+      <div class="fact"><div class="v">180,000<small>kWh</small></div><div class="k">蓄電池にためられる電気の量</div></div>
+    </div>
+
+    <h2 class="sec" id="day-label">運転する日をえらぶ</h2>
+    <div class="days" role="radiogroup" aria-labelledby="day-label" id="days"></div>
+
+    <ol class="how">
+      <li><b>風を見る</b>：風が強いと発電が増え、弱いと減る。強すぎると風車は止まる。</li>
+      <li><b>電池を動かす</b>：多すぎる電気は「ためる」、足りないときは「出す」。</li>
+      <li><b>約束を守る</b>：送る電気を、帯（約束の量±5,000kW）の中に入れ続ける。電池に入りきらないときは「余りをおさえる」。でも、その電気はむだになる。</li>
+    </ol>
+    <div class="row"><button class="btn primary big" id="start" type="button">運転を始める</button></div>
+
+    <details class="teacher">
+      <summary>先生へ：数字の出どころと、ゲームのための仮の設定</summary>
+      <h3>実際の値（発表資料で確認）</h3>
+      <ul>
+        <li>石狩湾新港洋上風力発電所：単機8,000kWの風車14基、総出力112,000kW（接続容量99,990kW）。蓄電池容量180,000kWhのプロジェクト変電所を経て、北海道電力ネットワークに全量を供給。2024年1月1日に商業運転を開始。<br>出典：JERA・グリーンパワーインベストメント「『石狩湾新港洋上風力発電所』の商業運転開始について」（2024年1月4日） <a href="https://digitalpr.jp/r/81284" target="_blank" rel="noopener">https://digitalpr.jp/r/81284</a></li>
+      </ul>
+      <h3>ゲームのための仮の設定（実際の値ではありません）</h3>
+      <ul>
+        <li>電池の出し入れの速さ：最大60,000kW（実際の値は発表資料に書かれていない）。電池の出し入れのロスは考えない。</li>
+        <li>風車の性能：風速3m/sで回り始め、12m/sで最大出力。25m/sを超えると安全のため止まり、22m/s未満で再び回る（一般的な風車の形をまねた仮定）。</li>
+        <li>風の変化・「約束の量」とその幅（±5,000kW）・はじめの電池の残り（50%）は、ゲーム用に作ったもの。「余りをおさえる」を入れると、約束の帯をこえる分の出力をしぼる（捨てた電気として数える）。自動制御はいつも入れている。</li>
+        <li>実際の発電所の運用方法は、このゲームとは異なる場合があります。</li>
+      </ul>
+      <h3>授業の流れの例（1時間）</h3>
+      <ul>
+        <li>導入：再生可能エネルギーの弱点は何か（天気まかせ）を問う。</li>
+        <li>展開：「おだやかな日」で操作に慣れる → 「低気圧が来る日」「凪の夕方」に挑戦 → 結果画面で自動制御と比べる。</li>
+        <li>まとめ：結果画面の問いをワークシートに書く。「変動をおさえる技術」として、蓄電池・予測・制御の役割を整理する。</li>
+      </ul>
+    </details>
+  </div>
+</section>
+
+<!-- ===== 運転画面 ===== -->
+<section id="play" hidden>
+  <header class="top" id="topbar"><div class="top-in">
+    <div class="clock num" id="clock" aria-live="off">00:00</div>
+    <div class="scen" id="scen-name">-</div>
+    <div class="spacer"></div>
+    <div class="seg" role="group" aria-label="進む速さ">
+      <button type="button" data-speed="0" aria-pressed="false">止める</button>
+      <button type="button" data-speed="1" aria-pressed="true">ふつう</button>
+      <button type="button" data-speed="2" aria-pressed="false">はやい</button>
+    </div>
+    <button class="btn" type="button" id="quit">やめて表紙へ</button>
+  </div></header>
+
+  <div class="wrap" id="board">
+    <div class="grid2">
+      <section class="panel" aria-label="風力発電所のようす">
+        <h2>石狩湾新港 洋上風力<span id="farm-state">14基 運転中</span></h2>
+        <svg id="farm" viewBox="0 0 560 240" preserveAspectRatio="xMidYMax slice" role="img" aria-label="海の上の14基の風車"></svg>
+        <div class="windline"><span>風速</span><span><b id="wind">0.0</b> m/s</span></div>
+        <div class="log" id="log" aria-live="polite"></div>
+      </section>
+
+      <section class="panel" aria-label="いまの電気">
+        <h2>いまの電気<span id="updated">00:00 の値</span></h2>
+        <div class="meters">
+          <div class="meter"><span class="k">発電している電気<small>14基の合計</small></span><span class="v num" id="m-gen">0<small>kW</small></span></div>
+          <div class="meter"><span class="k">電池へ（＋ためる／−出す）</span><span class="v num" id="m-bat">0<small>kW</small></span></div>
+          <div class="meter main"><span class="k">送っている電気<small id="m-promise">約束：0kW ±5,000kW</small></span><span class="v num" id="m-send">0<small>kW</small></span></div>
+        </div>
+        <div class="status ok" id="status" role="status">✓ 約束どおり</div>
+      </section>
+    </div>
+
+    <section class="panel chartbox" aria-label="1日のグラフ">
+      <h2>1日のグラフ<span>点線は先3時間の予報（はずれることもある）</span></h2>
+      <canvas id="chart" height="220" role="img" aria-label="発電と送電と約束の帯のグラフ"></canvas>
+      <div class="legend">
+        <span><i class="band"></i>約束の帯</span>
+        <span><i style="border-color:#73f5c7"></i>送っている電気</span>
+        <span><i style="border-color:#9fb0c8"></i>発電している電気</span>
+        <span><i class="dash" style="border-color:#9fb0c8"></i>発電の予報</span>
+        <span><i style="border-color:#ffc53d"></i>電池の残り（右の目もり）</span>
+      </div>
+    </section>
+
+    <section class="panel ctrl" aria-label="電池の操作">
+      <div class="tankwrap">
+        <div>
+          <div class="tank" aria-hidden="true"><div class="fill" id="tank-fill"></div><div class="pct" id="tank-pct">50%</div></div>
+          <div class="tankcap">電池の残り<br><b id="tank-kwh">90,000</b> / 180,000kWh</div>
+        </div>
+      </div>
+      <div>
+        <div class="slide-head">
+          <label for="rate"><b>電池の操作</b></label>
+          <span class="now" id="rate-now">そのまま</span>
+        </div>
+        <input type="range" id="rate" min="-60000" max="60000" step="1000" value="0" aria-describedby="rate-help">
+        <div class="ends"><span>◀ 出す</span><span>最大60,000kW</span><span>ためる ▶</span></div>
+        <div class="nudge">
+          <button class="btn" type="button" data-nudge="-10000" aria-label="出す側へ10,000kW">◀ 出す</button>
+          <button class="btn" type="button" data-nudge="0">そのまま</button>
+          <button class="btn" type="button" data-nudge="10000" aria-label="ためる側へ10,000kW">ためる ▶</button>
+        </div>
+        <button class="btn curt" type="button" id="curtail" aria-pressed="false">余りをおさえる：切</button>
+        <p class="keys" id="rate-help">キーボード：<kbd>←</kbd><kbd>→</kbd> 5,000kWずつ　<kbd>0</kbd> そのまま　<kbd>C</kbd> 余りをおさえる　<kbd>Space</kbd> 止める／進める</p>
+      </div>
+    </section>
+  </div>
+</section>
+
+<!-- ===== 結果 ===== -->
+<section id="result" hidden>
+  <div class="wrap">
+    <div class="result-hero">
+      <div>
+        <div class="kicker" id="r-scen">-</div>
+        <div class="score num"><span id="r-score">0</span><small>%</small></div>
+        <div class="kicker">約束を守れた時間の割合</div>
+      </div>
+      <div>
+        <div class="stars" id="r-stars" aria-label="星"></div>
+        <div class="rank" id="r-rank">-</div>
+        <p class="lead" id="r-msg" style="margin:var(--s2) 0 0"></p>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <section class="panel" aria-label="結果の数字">
+        <h2>運転の記録</h2>
+        <table class="cmp">
+          <thead><tr><th>項目</th><th>あなた</th><th id="th-auto" hidden>自動制御</th></tr></thead>
+          <tbody id="r-table"></tbody>
+        </table>
+        <div class="row" style="margin-top:var(--s4)">
+          <button class="btn primary" type="button" id="run-auto">同じ日を自動制御で運転してみる</button>
+          <button class="btn" type="button" id="copy">結果をコピー</button>
+        </div>
+      </section>
+      <section class="panel" aria-label="ふり返り">
+        <h2>ふり返り（ワークシートへ）</h2>
+        <ol class="q">
+          <li>電池が満タン、または空になったのは何時ごろ？ そのとき何が起きた？</li>
+          <li>予報（点線）を見て、先に準備したことはある？ その結果は？</li>
+          <li>自動制御とくらべて、人の操作のよいところ・弱いところは？</li>
+          <li>風力発電をもっと増やすには、ほかにどんな技術が必要だと思う？</li>
+        </ol>
+      </section>
+    </div>
+
+    <section class="panel chartbox" aria-label="1日のグラフ（結果）">
+      <h2>1日のグラフ<span id="r-chart-note">あなたの運転</span></h2>
+      <canvas id="rchart" height="260" role="img" aria-label="1日の結果のグラフ"></canvas>
+      <div class="legend">
+        <span><i class="band"></i>約束の帯</span>
+        <span><i style="border-color:#73f5c7"></i>送った電気</span>
+        <span><i style="border-color:#9fb0c8"></i>発電した電気</span>
+        <span><i style="border-color:#ffc53d"></i>電池の残り（右の目もり）</span>
+      </div>
+      <div class="row" style="margin-top:var(--s3)" id="r-switch" hidden>
+        <div class="seg" role="group" aria-label="グラフの切りかえ">
+          <button type="button" data-view="you" aria-pressed="true">あなた</button>
+          <button type="button" data-view="auto" aria-pressed="false">自動制御</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="row" style="margin-top:var(--s4)">
+      <button class="btn" type="button" id="again">もう一度この日を運転する</button>
+      <button class="btn" type="button" id="back">ほかの日をえらぶ</button>
+    </div>
+  </div>
+</section>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ===== 実際の値（JERA・GPI 2024年1月4日発表） ===== */
+const UNIT_KW = 8000, UNITS = 14, LIMIT = 99990, CAP = 180000;
+/* ===== ゲームのための仮の値 ===== */
+const RATE = 60000, BAND = 5000, STEP_H = 0.25, STEPS = 96;
+const V_IN = 3, V_RATED = 12, V_OUT = 25, V_BACK = 22;
+
+const SCENARIOS = [
+  {id:"calm", name:"おだやかな日", lv:"やさしい", desc:"風は弱め〜ふつう。まずは操作に慣れよう。",
+   promise:() => 45000, seed:11, noise:1.1,
+   keys:[[0,8.5],[3,9.5],[6,10.5],[9,8.5],[12,7.5],[15,9],[18,10.5],[21,9],[24,8.5]]},
+  {id:"storm", name:"低気圧が来る日", lv:"むずかしい", desc:"昼すぎに大荒れ。強すぎる風で風車が止まるかも。",
+   promise:() => 60000, seed:23, noise:1.5,
+   keys:[[0,9],[3,11],[6,13],[9,16],[11,20],[12.5,24],[13.5,26.5],[15,25.5],[16,21.5],[17,19],[19,15],[22,12],[24,10]]},
+  {id:"nagi", name:"凪の夕方", lv:"ふつう", desc:"昼は強い風。夕方は風がやむのに、約束の量が増える。",
+   promise:h => (h >= 17 && h < 20) ? 60000 : 45000, seed:37, noise:1.0,
+   keys:[[0,13],[5,14],[9,12.5],[12,11.5],[14.5,9],[16,6],[17.5,4],[19,5],[20.5,9],[22,12],[24,13]]},
+];
+
+const $ = s => document.querySelector(s);
+const fmt = n => Math.round(n).toLocaleString("ja-JP");
+const hhmm = step => { const m = step * 15; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ----- 風の作り方（同じ日は毎回同じ風） ----- */
+function rng(seed){ let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function baseWind(sc, h){
+  const k = sc.keys;
+  for (let i = 0; i < k.length - 1; i++) if (h >= k[i][0] && h <= k[i+1][0]) {
+    const t = (h - k[i][0]) / (k[i+1][0] - k[i][0]); return k[i][1] + (k[i+1][1] - k[i][1]) * t;
+  }
+  return k[k.length-1][1];
+}
+function makeWind(sc){
+  const r = rng(sc.seed), out = []; let n = 0;
+  for (let i = 0; i <= STEPS; i++) {
+    n = 0.8 * n + (r() - 0.5) * 1.1;
+    out.push(Math.max(0, baseWind(sc, i * STEP_H) + n * sc.noise));
+  }
+  return out;
+}
+function unitPower(v){
+  if (v < V_IN) return 0;
+  if (v >= V_RATED) return UNIT_KW;
+  return UNIT_KW * (v**3 - V_IN**3) / (V_RATED**3 - V_IN**3);
+}
+
+/* ----- 1日の運転（人も自動制御も同じ計算） ----- */
+function newRun(sc){
+  return {sc, wind:makeWind(sc), step:0, soc:CAP*0.5, stopped:false,
+    rec:{gen:[], send:[], soc:[CAP*0.5], promise:[], rate:[]},
+    ok:0, short:0, waste:0, full:0, empty:0, events:[]};
+}
+function stepRun(run, req, curtail){
+  const i = run.step, h = i * STEP_H, v = run.wind[i];
+  if (!run.stopped && v > V_OUT) { run.stopped = true; run.events.push(`${hhmm(i)} 風速${v.toFixed(1)}m/s。安全のため風車が自動で止まった`); }
+  else if (run.stopped && v < V_BACK) { run.stopped = false; run.events.push(`${hhmm(i)} 風が弱まり、風車が回りはじめた`); }
+  const gen = run.stopped ? 0 : unitPower(v) * UNITS;
+  let c = 0, d = 0;
+  if (req > 0) c = Math.min(req, gen, (CAP - run.soc) / STEP_H);
+  if (req < 0) d = Math.min(-req, run.soc / STEP_H);
+  run.soc = Math.min(CAP, Math.max(0, run.soc + (c - d) * STEP_H));
+  const p = run.sc.promise(h);
+  let send = gen - c + d, waste = 0;
+  const top = curtail ? Math.min(LIMIT, p + BAND) : LIMIT;
+  if (send > top) { waste = send - top; send = top; }
+  if (Math.abs(send - p) <= BAND) run.ok++;
+  if (send < p - BAND) run.short += (p - BAND - send) * STEP_H;
+  run.waste += waste * STEP_H;
+  if (run.soc >= CAP - 1) run.full++;
+  if (run.soc <= 1) run.empty++;
+  const R = run.rec; R.gen.push(gen); R.send.push(send); R.soc.push(run.soc); R.promise.push(p); R.rate.push(c - d);
+  run.step++;
+  return {gen, send, p, bat:c - d, v, waste};
+}
+function autoRequest(run){
+  const i = run.step, v = run.wind[i];
+  const stopped = run.stopped ? v >= V_BACK : v > V_OUT;
+  const gen = stopped ? 0 : unitPower(v) * UNITS;
+  return Math.max(-RATE, Math.min(RATE, gen - run.sc.promise(i * STEP_H)));
+}
+function summary(run){
+  return {score:Math.round(run.ok / STEPS * 100), short:run.short, waste:run.waste, full:run.full * STEP_H, empty:run.empty * STEP_H};
+}
+
+/* ----- 画面の状態 ----- */
+let curtail = false, scIndex = 0, run = null, autoRun = null, speed = 1, timer = null, req = 0, view = "you";
+
+/* 表紙：日をえらぶ */
+function buildDays(){
+  const box = $("#days"); box.innerHTML = "";
+  SCENARIOS.forEach((sc, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "day"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", i === scIndex);
+    b.tabIndex = i === scIndex ? 0 : -1;
+    const pr = sc.id === "nagi" ? "約束：45,000kW（17〜20時は60,000kW）" : `約束：${fmt(sc.promise(0))}kW`;
+    b.innerHTML = `<span class="t">${sc.name}<span class="lv">${sc.lv}</span></span><span class="d">${sc.desc}</span><span class="p">${pr}</span>`;
+    b.onclick = () => { scIndex = i; buildDays(); box.children[i].focus(); };
+    b.onkeydown = e => { if (["ArrowRight","ArrowDown","ArrowLeft","ArrowUp"].includes(e.key)) { e.preventDefault(); scIndex = (scIndex + (e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : SCENARIOS.length - 1)) % SCENARIOS.length; buildDays(); box.children[scIndex].focus(); } };
+    box.append(b);
+  });
+}
+
+function show(id){ ["cover","play","result"].forEach(s => $("#" + s).hidden = s !== id); window.scrollTo(0, 0); }
+
+/* ----- 風車の絵 ----- */
+const turbines = [];
+function buildFarm(){
+  const svg = $("#farm"), NS = "http://www.w3.org/2000/svg";
+  svg.innerHTML = `
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2a47"/><stop offset="1" stop-color="#2b4566"/></linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d4b63"/><stop offset="1" stop-color="#123349"/></linearGradient></defs>
+    <rect width="560" height="240" fill="url(#sky)"/>
+    <rect y="168" width="560" height="72" fill="url(#sea)"/>
+    <path d="M0 184 Q20 180 40 184 T80 184 T120 184 T160 184 T200 184 T240 184 T280 184 T320 184 T360 184 T400 184 T440 184 T480 184 T520 184 T560 184" fill="none" stroke="#3f7ea0" stroke-width="1.5" opacity=".7"/>
+    <path d="M0 210 Q25 205 50 210 T100 210 T150 210 T200 210 T250 210 T300 210 T350 210 T400 210 T450 210 T500 210 T550 210" fill="none" stroke="#3f7ea0" stroke-width="1.5" opacity=".5"/>
+    <g id="gust"></g>`;
+  const rows = [{y:150, s:0.62, x0:52, dx:76}, {y:186, s:0.9, x0:20, dx:80}];
+  let n = 0;
+  rows.forEach((r, ri) => { for (let k = 0; k < 7; k++) {
+    const x = r.x0 + k * r.dx + (ri ? 0 : 10), h = 110 * r.s, top = r.y - h;
+    const g = document.createElementNS(NS, "g");
+    g.innerHTML = `<line x1="${x}" y1="${r.y}" x2="${x}" y2="${top}" stroke="#dfe7f3" stroke-width="${3 * r.s}"/>
+      <g class="rotor" transform="translate(${x} ${top})">
+        <g class="spin">${[0,120,240].map(a => `<path d="M0 0 L${-3*r.s} ${-6*r.s} L0 ${-46*r.s} L${3*r.s} ${-6*r.s} Z" fill="#eef3fb" transform="rotate(${a})"/>`).join("")}</g>
+        <circle r="${4 * r.s}" fill="#c9d4e4"/></g>
+      <text x="${x}" y="${top - 52 * r.s}" text-anchor="middle" font-size="14" fill="#ffc53d" class="stopmark" visibility="hidden">停止</text>`;
+    svg.append(g);
+    turbines.push({spin:g.querySelector(".spin"), mark:g.querySelector(".stopmark"), angle:(n * 37) % 360});
+    n++;
+  }});
+}
+let rpm = 0, lastT = 0;
+function animate(t){
+  const dt = Math.min(0.1, (t - lastT) / 1000 || 0); lastT = t;
+  if (!reduced) turbines.forEach((tb, i) => {
+    tb.angle = (tb.angle + rpm * 6 * dt * (0.92 + (i % 3) * 0.04)) % 360;
+    tb.spin.setAttribute("transform", `rotate(${tb.angle.toFixed(1)})`);
+  });
+  requestAnimationFrame(animate);
+}
+
+/* ----- グラフ ----- */
+function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function drawChart(canvas, r, opt = {}){
+  const dpr = window.devicePixelRatio || 1;
+  if (!canvas.dataset.h) canvas.dataset.h = canvas.getAttribute("height");
+  const h = +canvas.dataset.h, W = canvas.clientWidth, ctx = canvas.getContext("2d");
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(h * dpr); canvas.style.height = h + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const L = 66, Rm = 46, T = 12, B = 28, pw = W - L - Rm, ph = h - T - B, YMAX = 120000;
+  const X = s => L + s / STEPS * pw, Y = kw => T + ph - kw / YMAX * ph, Ys = soc => T + ph - soc / CAP * ph;
+  ctx.font = `14px ${css("--f-mono")}`; ctx.fillStyle = css("--sub"); ctx.strokeStyle = css("--line"); ctx.lineWidth = 1;
+  [0, 50000, 100000].forEach(v => { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(L + pw, Y(v)); ctx.stroke(); ctx.textAlign = "right"; ctx.fillText(fmt(v), L - 6, Y(v) + 5); });
+  ctx.textAlign = "left"; [0, 50, 100].forEach(p => ctx.fillText(p + "%", L + pw + 6, Ys(CAP * p / 100) + 5));
+  ctx.textAlign = "center"; [0, 6, 12, 18, 24].forEach(hh => ctx.fillText(hh + "時", X(hh * 4), h - 8));
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = css("--line2"); ctx.beginPath(); ctx.moveTo(L, Y(LIMIT)); ctx.lineTo(L + pw, Y(LIMIT)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.textAlign = "left"; ctx.fillStyle = css("--dim"); ctx.fillText("送れる上限", L + 4, Y(LIMIT) - 5);
+  // 約束の帯（1日分）
+  ctx.fillStyle = "rgba(115,245,199,.20)"; ctx.beginPath();
+  for (let s = 0; s <= STEPS; s++) ctx.lineTo(X(s), Y(r.sc.promise(Math.min(s, STEPS - 1) * STEP_H) + BAND));
+  for (let s = STEPS; s >= 0; s--) ctx.lineTo(X(s), Y(r.sc.promise(Math.min(s, STEPS - 1) * STEP_H) - BAND));
+  ctx.closePath(); ctx.fill();
+  const line = (arr, color, w, ys = Y, off = 0) => { if (!arr.length) return; ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); arr.forEach((v, s) => s ? ctx.lineTo(X(s + off), ys(v)) : ctx.moveTo(X(s + off), ys(v))); ctx.stroke(); };
+  line(r.rec.soc, "#ffc53d", 2, Ys);
+  line(r.rec.gen, "#9fb0c8", 1.6, Y, 0.5);
+  line(r.rec.send, css("--accent"), 3, Y, 0.5);
+  if (opt.forecast && r.step < STEPS) {
+    ctx.setLineDash([6, 5]); ctx.strokeStyle = "#9fb0c8"; ctx.lineWidth = 1.6; ctx.beginPath();
+    for (let s = r.step; s <= Math.min(STEPS, r.step + 12); s++) { const v = baseWind(r.sc, s * STEP_H); const g = v > V_OUT ? 0 : unitPower(v) * UNITS; s === r.step ? ctx.moveTo(X(s + 0.5), Y(g)) : ctx.lineTo(X(s + 0.5), Y(g)); }
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = css("--accent"); ctx.lineWidth = 1; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(X(r.step), T + 18); ctx.lineTo(X(r.step), T + ph); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = css("--accent"); ctx.textAlign = "center"; ctx.fillText("いま", X(r.step), T + 12);
+  }
+}
+
+/* ----- 運転画面の更新 ----- */
+function setReq(v){
+  req = Math.max(-RATE, Math.min(RATE, Math.round(v / 1000) * 1000));
+  $("#rate").value = req;
+  const now = $("#rate-now");
+  now.className = "now num " + (req > 0 ? "charge" : req < 0 ? "discharge" : "");
+  now.textContent = req > 0 ? `ためる ${fmt(req)}kW` : req < 0 ? `出す ${fmt(-req)}kW` : "そのまま";
+}
+function render(o){
+  const i = run.step;
+  $("#clock").textContent = hhmm(Math.min(i, STEPS));
+  $("#updated").textContent = hhmm(Math.max(0, i - 1)) + " の値";
+  if (o) {
+    $("#wind").textContent = o.v.toFixed(1);
+    $("#m-gen").innerHTML = `${fmt(o.gen)}<small>kW</small>`;
+    $("#m-bat").innerHTML = `${o.bat > 0 ? "＋" : o.bat < 0 ? "−" : ""}${fmt(Math.abs(o.bat))}<small>kW</small>`;
+    $("#m-send").innerHTML = `${fmt(o.send)}<small>kW</small>`;
+    $("#m-promise").textContent = `約束：${fmt(o.p)}kW ±${fmt(BAND)}kW`;
+    const st = $("#status");
+    if (o.send < o.p - BAND) { st.className = "status low"; st.textContent = `⚠ 足りない（あと${fmt(o.p - BAND - o.send)}kW）`; }
+    else if (o.send > o.p + BAND) { st.className = "status high"; st.textContent = `⚠ 送りすぎ（${fmt(o.send - o.p - BAND)}kW多い）。ためるか、余りをおさえよう`; }
+    else if (o.waste > 0) { st.className = "status high"; st.textContent = `✓ 約束どおり。ただし ${fmt(o.waste)}kW を捨てている（ためればむだにならない）`; }
+    else { st.className = "status ok"; st.textContent = "✓ 約束どおり"; }
+    rpm = run.stopped ? 0 : Math.min(18, o.v * 1.4);
+    turbines.forEach(t => t.mark.setAttribute("visibility", run.stopped ? "visible" : "hidden"));
+    $("#farm-state").textContent = run.stopped ? "⚠ 強風で全基停止中" : (o.gen > 0 ? "14基 運転中" : "風が弱く発電なし");
+  }
+  const pct = run.soc / CAP * 100;
+  $("#tank-fill").style.height = pct + "%";
+  $("#tank-pct").textContent = Math.round(pct) + "%";
+  $("#tank-kwh").textContent = fmt(run.soc);
+  const ev = run.events.slice(-1)[0];
+  const warn = run.soc >= CAP - 1 ? "電池が満タン。これ以上ためられない" : run.soc <= 1 ? "電池が空。これ以上出せない" : "";
+  $("#log").innerHTML = warn ? `<b>⚠ ${warn}</b>` : (ev ? ev : "風を見ながら、電池をためる・出すを切りかえよう。");
+  drawChart($("#chart"), run, {forecast:true});
+}
+function tick(){
+  if (run.step >= STEPS) { finish(); return; }
+  render(stepRun(run, req, curtail));
+  if (run.step >= STEPS) { setTimeout(finish, 500); stopTimer(); }
+}
+function stopTimer(){ clearInterval(timer); timer = null; $("#topbar").classList.remove("running"); }
+function setSpeed(s){
+  speed = s;
+  document.querySelectorAll("[data-speed]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.speed === s));
+  stopTimer();
+  if (s > 0 && run && run.step < STEPS) { timer = setInterval(tick, s === 1 ? 600 : 200); $("#topbar").classList.add("running"); }
+}
+function startDay(){
+  run = newRun(SCENARIOS[scIndex]); autoRun = null; view = "you";
+  $("#scen-name").innerHTML = `${run.sc.name}<small>約束を守って1日を運転しよう</small>`;
+  setReq(0); setCurtail(false); show("play");
+  render({gen:0, send:0, p:run.sc.promise(0), bat:0, v:run.wind[0], waste:0});
+  $("#log").textContent = "風を見ながら、電池をためる・出すを切りかえよう。";
+  setSpeed(1);
+}
+
+/* ----- 結果 ----- */
+const RANKS = [[95,"司令長","★★★"],[85,"主任運転員","★★☆"],[65,"運転員","★☆☆"],[0,"見習い運転員","☆☆☆"]];
+function finish(){
+  stopTimer();
+  const s = summary(run), rk = RANKS.find(r => s.score >= r[0]);
+  $("#r-scen").textContent = run.sc.name;
+  $("#r-score").textContent = s.score;
+  $("#r-stars").innerHTML = rk[2].replace(/☆/g, '<span class="off">☆</span>');
+  $("#r-rank").textContent = rk[1];
+  $("#r-msg").textContent = s.score >= 95 ? "見事！ 風の変化を先読みできていました。" :
+    s.empty > 0 ? `電池が空の時間が${s.empty}時間ありました。どこで電池を温存すればよかったか、グラフで探そう。` :
+    s.full > 0 ? `電池が満タンの時間が${s.full}時間ありました。ためすぎていないか、グラフで確かめよう。` :
+    "グラフで、帯からはずれた時間とその理由を探そう。";
+  $("#th-auto").hidden = !autoRun; $("#r-switch").hidden = !autoRun;
+  $("#run-auto").hidden = !!autoRun;
+  fillTable(); show("result"); drawResult();
+}
+function fillTable(){
+  const a = summary(run), b = autoRun ? summary(autoRun) : null;
+  const rows = [["約束を守れた時間", x => x.score + "%"], ["足りなかった電気", x => fmt(x.short) + "kWh"], ["おさえて捨てた電気", x => fmt(x.waste) + "kWh"],
+    ["電池が満タンだった時間", x => x.full + "時間"], ["電池が空だった時間", x => x.empty + "時間"]];
+  $("#r-table").innerHTML = rows.map(([k, f]) => `<tr><td>${k}</td><td>${f(a)}</td>${b ? `<td>${f(b)}</td>` : ""}</tr>`).join("");
+}
+function drawResult(){
+  const r = view === "auto" && autoRun ? autoRun : run;
+  $("#r-chart-note").textContent = view === "auto" ? "自動制御の運転" : "あなたの運転";
+  document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === view));
+  drawChart($("#rchart"), r);
+}
+function runAuto(){
+  autoRun = newRun(run.sc);
+  while (autoRun.step < STEPS) stepRun(autoRun, autoRequest(autoRun), true);
+  view = "auto"; finish();
+  toast("自動制御：いつも「発電−約束」の分だけ電池を動かすしくみ");
+}
+let tt; function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 3200); }
+
+/* ----- つなぐ ----- */
+buildDays(); buildFarm(); requestAnimationFrame(animate);
+$("#start").onclick = startDay;
+$("#quit").onclick = () => { if (confirm("運転をやめて表紙にもどりますか？（この日の記録は消えます）")) { stopTimer(); show("cover"); } };
+document.querySelectorAll("[data-speed]").forEach(b => b.onclick = () => setSpeed(+b.dataset.speed));
+function setCurtail(on){ curtail = on; const b = $("#curtail"); b.setAttribute("aria-pressed", on); b.textContent = on ? "余りをおさえる：入（約束をこえる分は捨てる）" : "余りをおさえる：切"; }
+$("#curtail").onclick = () => setCurtail(!curtail);
+$("#rate").oninput = e => setReq(+e.target.value);
+document.querySelectorAll("[data-nudge]").forEach(b => b.onclick = () => setReq(+b.dataset.nudge === 0 ? 0 : req + +b.dataset.nudge));
+document.addEventListener("keydown", e => {
+  if ($("#play").hidden || e.target.tagName === "INPUT" && e.key !== " ") return;
+  if (e.key === "ArrowRight") { setReq(req + 5000); e.preventDefault(); }
+  else if (e.key === "ArrowLeft") { setReq(req - 5000); e.preventDefault(); }
+  else if (e.key === "0") setReq(0);
+  else if (e.key === "c" || e.key === "C") setCurtail(!curtail);
+  else if (e.key === " ") { e.preventDefault(); setSpeed(speed ? 0 : 1); }
+});
+$("#run-auto").onclick = runAuto;
+$("#again").onclick = startDay;
+$("#back").onclick = () => show("cover");
+document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => { view = b.dataset.view; drawResult(); });
+$("#copy").onclick = () => {
+  const a = summary(run);
+  const txt = `風と電池の司令室「${run.sc.name}」\n約束を守れた時間：${a.score}%\n足りなかった電気：${fmt(a.short)}kWh\nおさえて捨てた電気：${fmt(a.waste)}kWh\n電池が満タンだった時間：${a.full}時間／空だった時間：${a.empty}時間` +
+    (autoRun ? `\n（自動制御：${summary(autoRun).score}%）` : "");
+  navigator.clipboard.writeText(txt).then(() => toast("結果をコピーしました"), () => toast("コピーできませんでした"));
+};
+addEventListener("resize", () => { if (!$("#play").hidden && run) drawChart($("#chart"), run, {forecast:true}); if (!$("#result").hidden) drawResult(); });
+/* 確認用：#test=result で結果画面、#test=auto で自動制御つき */
+const tp = new URLSearchParams(location.hash.slice(1)).get("test");
+if (tp) { scIndex = +(new URLSearchParams(location.hash.slice(1)).get("day") || 1); run = newRun(SCENARIOS[scIndex]); while (run.step < STEPS) stepRun(run, run.step < 40 ? 30000 : -30000, true); if (tp === "auto") runAuto(); else finish(); }
+</script>
+</body>
+</html>
